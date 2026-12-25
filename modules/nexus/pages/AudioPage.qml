@@ -72,16 +72,24 @@ PageBase {
             onSelected: node => Audio.setAudioSource(node)
         }
 
-        // Per-app volumes
+        // Per-app volumes & sound effects
         NavRow {
             Layout.topMargin: Tokens.spacing.large - parent.spacing
             first: true
-            last: true
 
             icon: "tune"
             text: Tr.tr("App volumes")
             subtext: Audio.streams.length === 0 ? Tr.tr("No apps playing audio") : Tr.trN("%n app playing audio", "%n apps playing audio", Audio.streams.length)
             onClicked: root.nState.openSubPage(1)
+        }
+
+        NavRow {
+            last: true
+
+            icon: "notifications_active"
+            text: Tr.tr("Sound effects")
+            subtext: GlobalConfig.sounds.enabled ? Tr.tr("Theme: %1 (%2)").arg(GlobalConfig.sounds.theme).arg(Strings.percentOne(GlobalConfig.sounds.volume)) : Tr.tr("Disabled")
+            onClicked: root.nState.openSubPage(2)
         }
     }
 }

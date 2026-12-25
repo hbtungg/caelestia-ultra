@@ -25,6 +25,7 @@ qml_module(caelestia-config
         serviceconfig.hpp
         sessionconfig.hpp
         sidebarconfig.hpp
+        soundsconfig.hpp
         userpaths.hpp
         utilitiesconfig.hpp
         tokens.hpp

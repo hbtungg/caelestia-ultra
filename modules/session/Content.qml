@@ -8,6 +8,7 @@ import Caelestia.Scheme
 import Caelestia.Services
 import qs.components
 import qs.components.controls
+import qs.services
 import qs.utils
 
 Column {
@@ -24,6 +25,7 @@ Column {
 
         icon: Config.session.icons.logout
         command: Config.session.commands.logout
+        playLogoutSound: true
 
         KeyNavigation.down: shutdown
 
@@ -44,6 +46,7 @@ Column {
 
         icon: Config.session.icons.shutdown
         command: Config.session.commands.shutdown
+        playLogoutSound: true
 
         KeyNavigation.up: logout
         KeyNavigation.down: hibernate
@@ -80,6 +83,7 @@ Column {
 
         icon: Config.session.icons.reboot
         command: Config.session.commands.reboot
+        playLogoutSound: true
 
         KeyNavigation.up: hibernate
     }
@@ -88,8 +92,11 @@ Column {
         id: button
 
         required property list<string> command
+        property bool playLogoutSound: false
 
         function exec(): void {
+            if (playLogoutSound)
+                Sounds.playLogout();
             if (!SessionManager.exec(command))
                 Quickshell.execDetached(command);
         }

@@ -18,7 +18,13 @@ Scope {
 
         signal unlock
 
-        onSecureChanged: SessionManager.locked = secure
+        onSecureChanged: {
+            SessionManager.locked = secure;
+            if (secure)
+                Sounds.playLock();
+        }
+
+        onUnlock: Sounds.playUnlock()
 
         LockSurface {
             lock: lock

@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Caelestia.Config
 import Caelestia.Services
+import qs.services
 
 Scope {
     id: root
@@ -118,6 +119,7 @@ Scope {
                 root.state = Pam.Failed;
 
             root.flashMsg();
+            Sounds.playAuthFailed();
             pwdStateReset.restart();
         }
 
@@ -287,6 +289,7 @@ Scope {
                 }
 
                 root.flashMsg();
+                Sounds.playAuthFailed();
                 stateReset.restart();
             }
 

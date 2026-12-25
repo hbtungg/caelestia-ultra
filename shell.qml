@@ -24,6 +24,7 @@ ShellRoot {
         Players;
         Brightness;
         LibConfig;
+        Sounds.playLogin();
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)

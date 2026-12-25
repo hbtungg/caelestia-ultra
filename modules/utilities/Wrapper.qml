@@ -25,66 +25,25 @@ Item {
         reloadableId: "utilities"
     }
     readonly property bool showUtils: screenState.utilities && Config.utilities.enabled && !(screenState.session && Config.session.enabled)
-    readonly property bool shouldBeActive: sidebar.shouldBeActive || showUtils
+    readonly property bool shouldBeActive: showUtils
     readonly property real totalPadding: content.anchors.margins + CUtils.clamp(content.anchors.margins - Config.border.thickness, 0, content.anchors.margins)
     readonly property real nonAnimHeight: ((content.item as Content)?.nonAnimHeight ?? 0) + totalPadding
     property real offsetScale: shouldBeActive ? 0 : 1
-    property real utilLerp: showUtils ? 0 : 1
-    property real sidebarLerp
 
     visible: offsetScale < 1
-    anchors.bottomMargin: (-implicitHeight - 5) * offsetScale
+    anchors.topMargin: (-implicitHeight - 5) * offsetScale
     implicitHeight: content.implicitHeight + totalPadding
-    implicitWidth: {
-        const a = sidebar.width * (1 - sidebar.offsetScale) * horizontalStretch;
-        const b = Tokens.sizes.utilities.width;
-        const t = Math.min(sidebarLerp, Math.max(0, utilLerp));
-        return a * t + b * (1 - t);
-    }
+    implicitWidth: Tokens.sizes.utilities.width
     opacity: 1 - offsetScale
 
-    states: State {
-        name: "attachedToSidebar"
-        when: root.sidebar.shouldBeActive
-
-        PropertyChanges {
-            root.sidebarLerp: 1
-        }
-    }
-
-    transitions: [
-        Transition {
-            from: ""
-
-            Anim {
-                property: "sidebarLerp"
-                duration: Tokens.anim.durations.expressiveDefaultSpatial / 2
-                easing: Tokens.anim.standardAccel
-            }
-        },
-        Transition {
-            to: ""
-
-            Anim {
-                property: "sidebarLerp"
-                duration: Tokens.anim.durations.expressiveDefaultSpatial / 2
-                easing: Tokens.anim.standardDecel
-            }
-        }
-    ]
-
     Behavior on offsetScale {
-        Anim {}
-    }
-
-    Behavior on utilLerp {
         Anim {}
     }
 
     Loader {
         id: content
 
-        anchors.top: parent.top
+        anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.margins: Tokens.padding.large
 

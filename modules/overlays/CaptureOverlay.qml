@@ -25,9 +25,18 @@ LazyLoader {
     signal unsupported
     signal cancelled
 
-    onSaved: open = false
-    onCopied: open = false
-    onFailed: open = false
+    onSaved: {
+        open = false;
+        Sounds.playScreenshot();
+    }
+    onCopied: {
+        open = false;
+        Sounds.playScreenshot();
+    }
+    onFailed: {
+        open = false;
+        Sounds.playScreenshotFailed();
+    }
     onUnsupported: open = false
     onCancelled: open = false
 

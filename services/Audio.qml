@@ -13,6 +13,8 @@ Singleton {
 
     property string previousSinkName: ""
     property string previousSourceName: ""
+    property real _lastVolume: -1
+    property int _lastSinkId: -1
 
     property list<PwNode> sinks: []
     property list<PwNode> sources: []
@@ -124,6 +126,23 @@ Singleton {
         root.sinks = newSinks;
         root.sources = newSources;
         root.streams = newStreams;
+    }
+
+    onVolumeChanged: {
+        const currentSinkId = sink?.id ?? -1;
+        if (currentSinkId === -1 || !sink?.ready)
+            return;
+
+        if (_lastSinkId !== currentSinkId) {
+            _lastSinkId = currentSinkId;
+            _lastVolume = volume;
+            return;
+        }
+
+        if (_lastVolume >= 0 && Math.abs(volume - _lastVolume) >= 0.005 && !muted)
+            Sounds.playVolumeChange();
+
+        _lastVolume = volume;
     }
 
     onSinkChanged: {

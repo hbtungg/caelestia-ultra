@@ -90,6 +90,9 @@ QtObject {
                 Component {
                     AppVolumes {}
                 }
+                Component {
+                    SoundEffects {}
+                }
             }
         },
 
