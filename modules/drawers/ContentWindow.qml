@@ -83,7 +83,7 @@ StyledWindow {
     Region {
         id: emptyRegion
 
-        x: panels.notifications.x + bar.implicitWidth
+        x: panels.notifications.x + root.borderThickness
         y: panels.notifications.y + root.borderThickness
         width: panels.notifications.width
         height: panels.notifications.height
@@ -218,7 +218,8 @@ StyledWindow {
         BarWrapper {
             id: bar
 
-            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.bottom: parent.bottom
 
             screen: root.screen

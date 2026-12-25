@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import M3Shapes
-import Caelestia.Components
 import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
@@ -60,36 +59,26 @@ Item {
             shape.shape = Qt.binding(() => isOccupied ? MaterialShape.Square : MaterialShape.Circle);
     }
 
-    anchors.horizontalCenter: parent?.horizontalCenter
-    LazyListView.preferredHeight: LazyListView.removing ? 0 : layout.implicitHeight + (hasWindows ? Tokens.padding.extraSmall : 0)
-    LazyListView.visibleHeight: LazyListView.preferredHeight
-
-    opacity: LazyListView.removing || LazyListView.adding ? 0 : 1
+    anchors.verticalCenter: parent?.verticalCenter
+    implicitHeight: Math.max(24, Tokens.sizes.bar.innerWidth - 14)
+    implicitWidth: layout.implicitWidth + (hasWindows ? Tokens.padding.extraSmall : 0)
 
     onFocusedChanged: updateShape()
     Component.onCompleted: updateShape()
 
-    Behavior on LazyListView.visibleHeight {
+    Behavior on implicitWidth {
         Anim {}
     }
 
-    Behavior on y {
-        enabled: root.LazyListView.ready
-
+    Behavior on x {
         Anim {}
-    }
-
-    Behavior on opacity {
-        Anim {
-            type: Anim.DefaultEffects
-        }
     }
 
     Component {
         id: shapeComponent
 
         MaterialShape {
-            implicitSize: Tokens.sizes.bar.innerWidth - Tokens.padding.small
+            implicitSize: Math.max(24, Tokens.sizes.bar.innerWidth - 14)
 
             color: root.fgColour
             scale: root.focused ? 2 / 3 : root.isOccupied ? 1 / 3 : 1 / 4
@@ -140,6 +129,7 @@ Item {
                 return wsName;
             }
             color: root.fgColour
+            horizontalAlignment: Qt.AlignHCenter
             verticalAlignment: Qt.AlignVCenter
             font.family: Tokens.font.workspaces
         }
@@ -153,6 +143,7 @@ Item {
             grade: 25
             text: iconCacher.icon
             color: root.fgColour
+            horizontalAlignment: Qt.AlignHCenter
             verticalAlignment: Qt.AlignVCenter
 
             WsIconCacher {
@@ -173,7 +164,7 @@ Item {
         }
     }
 
-    ColumnLayout {
+    RowLayout {
         id: layout
 
         anchors.fill: parent
@@ -182,8 +173,9 @@ Item {
         Loader {
             id: indicator
 
-            Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
-            Layout.preferredHeight: Tokens.sizes.bar.innerWidth - Tokens.padding.small
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
+            Layout.preferredWidth: Math.max(24, Tokens.sizes.bar.innerWidth - 14)
+            Layout.preferredHeight: Math.max(24, Tokens.sizes.bar.innerWidth - 14)
             sourceComponent: {
                 if (root.displayType === BarWorkspaceDisplay.Icons)
                     return iconLoaderComponent;
@@ -200,48 +192,33 @@ Item {
 
             asynchronous: true
 
-            Layout.fillWidth: true
-            Layout.topMargin: -Tokens.spacing.extraSmall / 2
-            Layout.preferredHeight: root.hasWindows && item ? (item as LazyListView).layoutHeight : 0
+            Layout.alignment: Qt.AlignVCenter
+            Layout.leftMargin: -Tokens.spacing.extraSmall / 2
+            Layout.preferredWidth: root.hasWindows && item ? item.implicitWidth : 0
 
-            visible: active
+            visible: active && root.hasWindows
             active: root.showWindows && Config.bar.workspaces.maxWindowIcons > 0
 
-            sourceComponent: LazyListView {
-                spacing: 0
-                implicitHeight: contentHeight
-                cullDelegates: false
-                removeDuration: Tokens.anim.durations.expressiveDefaultEffects
+            sourceComponent: Row {
+                spacing: Tokens.spacing.extraSmall / 2
 
-                model: ScriptModel {
-                    values: {
-                        const windows = root.toplevels;
-                        const maxIcons = root.Config.bar.workspaces.maxWindowIcons;
-                        return maxIcons > 0 ? windows.slice(0, maxIcons) : windows;
-                    }
-                }
-
-                delegate: MaterialIcon {
-                    id: win
-
-                    required property var modelData
-                    required property int index // Needed, LazyListView will fail to set it if it doesn't exist
-
-                    grade: 0
-                    horizontalAlignment: Text.AlignHCenter
-                    text: Icons.getAppCategoryIcon(modelData.lastIpcObject.class, "terminal")
-                    color: root.onOtherMonitor ? root.offMonitorColour : Colours.palette.onSurfaceVariant
-
-                    opacity: LazyListView.adding || LazyListView.removing ? 0 : 1
-
-                    Behavior on opacity {
-                        Anim {
-                            type: Anim.DefaultEffects
+                Repeater {
+                    model: ScriptModel {
+                        values: {
+                            const windows = root.toplevels;
+                            const maxIcons = root.Config.bar.workspaces.maxWindowIcons;
+                            return maxIcons > 0 ? windows.slice(0, maxIcons) : windows;
                         }
                     }
 
-                    Behavior on y {
-                        Anim {}
+                    delegate: MaterialIcon {
+                        required property var modelData
+                        required property int index
+
+                        grade: 0
+                        verticalAlignment: Text.AlignVCenter
+                        text: Icons.getAppCategoryIcon(modelData.lastIpcObject.class, "terminal")
+                        color: root.onOtherMonitor ? root.offMonitorColour : Colours.palette.onSurfaceVariant
                     }
                 }
             }

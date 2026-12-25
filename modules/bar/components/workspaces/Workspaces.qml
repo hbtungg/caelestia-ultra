@@ -5,7 +5,6 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Caelestia
-import Caelestia.Components
 import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
@@ -43,8 +42,10 @@ ClipRect {
     }
 
     readonly property var workspaces: {
-        CUtils.dependency(workspaces.itemsDirty);
-        return wsAddresses.map(ws => workspaces.itemAtIndex(workspaceIndex(ws)));
+        const list = [];
+        for (let i = 0; i < wsRepeater.count; i++)
+            list.push(wsRepeater.itemAt(i));
+        return list;
     }
 
     // Only relevant for when showUnoccupied is true
@@ -70,8 +71,8 @@ ClipRect {
         return index % shown;
     }
 
-    implicitWidth: Tokens.sizes.bar.innerWidth
-    implicitHeight: workspaces.layoutHeight + workspaces.anchors.margins * 2
+    implicitHeight: Math.max(28, Tokens.sizes.bar.innerWidth - 8)
+    implicitWidth: workspaces.implicitWidth + workspaces.anchors.margins * 2
 
     color: Colours.tPalette.surfaceContainer
     radius: Tokens.rounding.full
@@ -109,33 +110,35 @@ ClipRect {
             }
         }
 
-        LazyListView {
+        Row {
             id: workspaces
 
-            anchors.left: parent.left
-            anchors.right: parent.right
             anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
             anchors.margins: Tokens.padding.extraSmall
-            implicitHeight: contentHeight
 
             spacing: Tokens.spacing.extraSmall
-            removeDuration: Tokens.anim.durations.expressiveDefaultEffects
 
-            model: ScriptModel {
-                values: root.wsAddresses
-            }
+            Repeater {
+                id: wsRepeater
 
-            delegate: Workspace {
-                activeWsAddress: root.activeWsAddress
-                ws: String(Config.bar.workspaces.showUnoccupied ? root.groupOffset + index + 1 : modelData)
-                monitor: root.monitor
+                model: ScriptModel {
+                    values: root.wsAddresses
+                }
 
-                displayType: Config.bar.workspaces.displayType
-                showWindows: Config.bar.workspaces.showWindows
-                iconRules: GlobalConfig.bar.workspaces.workspaceIcons
-                activeLabel: Config.bar.workspaces.activeLabel
-                occupiedLabel: Config.bar.workspaces.occupiedLabel
-                label: Config.bar.workspaces.label
+                delegate: Workspace {
+                    activeWsAddress: root.activeWsAddress
+                    ws: String(Config.bar.workspaces.showUnoccupied ? root.groupOffset + index + 1 : modelData)
+                    monitor: root.monitor
+
+                    displayType: Config.bar.workspaces.displayType
+                    showWindows: Config.bar.workspaces.showWindows
+                    iconRules: GlobalConfig.bar.workspaces.workspaceIcons
+                    activeLabel: Config.bar.workspaces.activeLabel
+                    occupiedLabel: Config.bar.workspaces.occupiedLabel
+                    label: Config.bar.workspaces.label
+                }
             }
         }
 
@@ -161,15 +164,12 @@ ClipRect {
 
         Loader {
             asynchronous: true
-            anchors.left: workspaces.left
-            anchors.right: workspaces.right
+            anchors.top: workspaces.top
+            anchors.bottom: workspaces.bottom
             active: Config.bar.workspaces.activeIndicator
 
             sourceComponent: ActiveIndicator {
-                activeWs: {
-                    CUtils.dependency(workspaces.itemsDirty);
-                    return workspaces.itemAtIndex(root.activeWsIdx) as Workspace;
-                }
+                activeWs: root.activeWsIdx >= 0 && root.activeWsIdx < wsRepeater.count ? (wsRepeater.itemAt(root.activeWsIdx) as Workspace) : null
                 mask: workspaces
             }
         }
@@ -177,7 +177,7 @@ ClipRect {
         MouseArea {
             anchors.fill: workspaces
             onClicked: event => {
-                const ws = (workspaces.itemAt(event.x, event.y) as Workspace)?.ws;
+                const ws = (workspaces.childAt(event.x, event.y) as Workspace)?.ws;
                 if (!ws)
                     return;
                 if (Hypr.focusedWorkspace?.address !== ws)
@@ -241,7 +241,7 @@ ClipRect {
         }
     }
 
-    Behavior on implicitHeight {
+    Behavior on implicitWidth {
         Anim {}
     }
 }

@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Caelestia
-import Caelestia.Components
 import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
@@ -22,45 +21,42 @@ Item {
         return Hypr.workspaces.values.filter(w => Hypr.isSpecialWorkspace(w) && (allMonitors || w.monitor === root.monitor)).map(w => w.address);
     }
     readonly property int activeIdx: wsAddresses.indexOf(activeSpecialAddress)
-    readonly property real maxViewY: Math.max(0, view.contentHeight - height)
+    readonly property real maxViewX: Math.max(0, view.implicitWidth - width)
 
-    readonly property Workspace activeWs: {
-        CUtils.dependency(view.itemsDirty);
-        return view.itemAtIndex(activeIdx) as Workspace;
-    }
+    readonly property Workspace activeWs: activeIdx >= 0 && activeIdx < specialRepeater.count ? (specialRepeater.itemAt(activeIdx) as Workspace) : null
 
     function ensureVisible(animate = true): void {
         if (!activeWs)
             return;
 
-        const top = activeWs.LazyListView.layoutY;
-        const bottom = top + activeWs.LazyListView.preferredHeight;
+        const left = activeWs.x;
+        const right = left + activeWs.width;
 
-        let target = view.y;
-        if (top < -target)
-            target = -top;
-        else if (bottom > -target + height)
-            target = -(bottom - height);
+        let target = view.x;
+        if (left < -target)
+            target = -left;
+        else if (right > -target + width)
+            target = -(right - width);
 
-        target = CUtils.clamp(target, -maxViewY, 0);
-        if (target !== view.y) {
+        target = CUtils.clamp(target, -maxViewX, 0);
+        if (target !== view.x) {
             if (animate) {
-                const type = viewYAnim.type;
-                viewYAnim.type = Anim.DefaultSpatial;
-                view.y = target;
-                viewYAnim.type = type;
+                const type = viewXAnim.type;
+                viewXAnim.type = Anim.DefaultSpatial;
+                view.x = target;
+                viewXAnim.type = type;
             } else {
-                viewYBehavior.enabled = false;
-                view.y = target;
-                viewYBehavior.enabled = true;
+                viewXBehavior.enabled = false;
+                view.x = target;
+                viewXBehavior.enabled = true;
             }
         }
     }
 
     onActiveWsChanged: ensureVisible()
-    onHeightChanged: ensureVisible(false)
+    onWidthChanged: ensureVisible(false)
     Component.onCompleted: ensureVisible(false)
-    onMaxViewYChanged: ensureVisible()
+    onMaxViewXChanged: ensureVisible()
 
     layer.enabled: true
     layer.effect: Mask {
@@ -68,15 +64,15 @@ Item {
     }
 
     Connections {
-        function onLayoutYChanged(): void {
+        function onXChanged(): void {
             root.ensureVisible();
         }
 
-        function onPreferredHeightChanged(): void {
+        function onWidthChanged(): void {
             root.ensureVisible();
         }
 
-        target: root.activeWs?.LazyListView ?? null
+        target: root.activeWs ?? null
     }
 
     Item {
@@ -91,7 +87,7 @@ Item {
             radius: Tokens.rounding.full
 
             gradient: Gradient {
-                orientation: Gradient.Vertical
+                orientation: Gradient.Horizontal
 
                 GradientStop {
                     position: 0
@@ -113,13 +109,13 @@ Item {
         }
 
         Rectangle {
-            anchors.top: parent.top
             anchors.left: parent.left
-            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
 
             radius: Tokens.rounding.full
-            implicitHeight: parent.height / 2
-            opacity: view.y < -Tokens.padding.extraSmall ? 0 : 1
+            implicitWidth: parent.width / 2
+            opacity: view.x < -Tokens.padding.extraSmall ? 0 : 1
 
             Behavior on opacity {
                 Anim {
@@ -129,13 +125,13 @@ Item {
         }
 
         Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
             anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
 
             radius: Tokens.rounding.full
-            implicitHeight: parent.height / 2
-            opacity: view.y > -root.maxViewY + Tokens.padding.extraSmall ? 0 : 1
+            implicitWidth: parent.width / 2
+            opacity: view.x > -root.maxViewX + Tokens.padding.extraSmall ? 0 : 1
 
             Behavior on opacity {
                 Anim {
@@ -145,38 +141,39 @@ Item {
         }
     }
 
-    LazyListView {
+    Row {
         id: view
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        implicitHeight: contentHeight
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
 
-        cullDelegates: false
         spacing: Tokens.spacing.small
-        removeDuration: Tokens.anim.durations.expressiveDefaultEffects
 
-        onContentHeightChanged: root.ensureVisible()
+        onImplicitWidthChanged: root.ensureVisible()
 
-        model: ScriptModel {
-            values: root.wsAddresses
+        Repeater {
+            id: specialRepeater
+
+            model: ScriptModel {
+                values: root.wsAddresses
+            }
+
+            delegate: Workspace {
+                activeWsAddress: root.activeSpecialAddress
+                ws: modelData
+                monitor: root.monitor
+                offMonitorColour: Colours.palette.outline
+                displayType: Config.bar.workspaces.specialDisplayType
+                showWindows: Config.bar.workspaces.showWindowsOnSpecialWorkspaces
+                iconRules: GlobalConfig.bar.workspaces.specialWorkspaceIcons
+            }
         }
 
-        delegate: Workspace {
-            activeWsAddress: root.activeSpecialAddress
-            ws: modelData
-            monitor: root.monitor
-            offMonitorColour: Colours.palette.outline
-            displayType: Config.bar.workspaces.specialDisplayType
-            showWindows: Config.bar.workspaces.showWindowsOnSpecialWorkspaces
-            iconRules: GlobalConfig.bar.workspaces.specialWorkspaceIcons
-        }
-
-        Behavior on y {
-            id: viewYBehavior
+        Behavior on x {
+            id: viewXBehavior
 
             Anim {
-                id: viewYAnim
+                id: viewXAnim
 
                 type: Anim.FastEffects
             }
@@ -185,8 +182,8 @@ Item {
 
     Loader {
         asynchronous: true
-        anchors.left: view.left
-        anchors.right: view.right
+        anchors.top: view.top
+        anchors.bottom: view.bottom
         active: Config.bar.workspaces.activeIndicator
 
         sourceComponent: ActiveIndicator {
@@ -198,31 +195,31 @@ Item {
     }
 
     MouseArea {
-        property real startY
-        property real startViewY
+        property real startX
+        property real startViewX
         property bool dragging
 
         anchors.fill: parent
 
         onPressed: event => {
-            startY = event.y;
-            startViewY = view.y;
+            startX = event.x;
+            startViewX = view.x;
             dragging = false;
         }
 
         onPositionChanged: event => {
-            if (!dragging && Math.abs(event.y - startY) > drag.threshold)
+            if (!dragging && Math.abs(event.x - startX) > drag.threshold)
                 dragging = true;
 
             if (dragging)
-                view.y = CUtils.clamp(startViewY + (event.y - startY), -root.maxViewY, 0);
+                view.x = CUtils.clamp(startViewX + (event.x - startX), -root.maxViewX, 0);
         }
 
         onClicked: event => {
             if (dragging)
                 return;
 
-            const ws = view.itemAt(event.x, event.y - view.y) as Workspace;
+            const ws = view.childAt(event.x - view.x, event.y) as Workspace;
             if (ws) {
                 const match = Hypr.workspaceByAddress(ws.ws);
                 if (match)
